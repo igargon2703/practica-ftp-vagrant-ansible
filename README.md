@@ -37,8 +37,9 @@ El objetivo es el despliegue automatizado de una infraestructura virtualizada en
 
    ```bash
    vagrant up
-
+   vagrant status
    ```
+![Máquinas levantadas con vagrant status](img/image.png)
 
 3. Acceder al nodo de control ansible y ejecutar los playbooks de aprovisionamiento desde /vagrant:
    ```bash
@@ -46,6 +47,27 @@ El objetivo es el despliegue automatizado de una infraestructura virtualizada en
    cd /vagrant
    ansible-playbook -i inventory.yml dns/dns.yml
    ```
+
+Playbook del servidor DNS:
+  ```bash
+   ansible-playbook -i inventory.yml dns/dns.yml
+   ```
+![Ejecución del playbook DNS](img/image2.png)
+
+ Playbook del servidor web:
+
+   ```bash
+   ansible-playbook -i inventory.yml web/web.yml
+   ```
+   ![Ejecución del playbook Web](img/image3.png)
+
+Playbook del servidor FTP:
+
+   ```bash
+   ansible-playbook -i inventory.yml ftp/ftp.yml --vault-password-file vault_pass.txt
+   ```
+![Ejecución del playbook FTP](img/image4.png)
+
 
 ## 5. Pruebas y Comprobaciones
 
@@ -57,6 +79,9 @@ Desde la máquina anfitriona (Windows PowerShell) o desde cualquier cliente de l
 Resolve-DnsName -Name www.ignacio.test -Server 192.168.57.5
 Resolve-DnsName -Name ftp.ignacio.test -Server 192.168.57.5
 ```
+
+![Resolución DNS desde Windows](img/image5.png)
+![Resolución DNS desde Windows](img/image6.png)
 
 Desde entornos Linux también puede comprobarse mediante dig:
 
@@ -77,7 +102,11 @@ sudo systemctl status apache2
 sudo ss -tulnp | grep ":80"
 ```
 
+![Apache activo en negocio](img/image7.png)
+
 Resultado esperado: El servicio apache2 figura como active (running) escuchando en el puerto 80, siendo accesible vía navegador mediante http://www.ignacio.test (configurando 192.168.57.5 como DNS primario del equipo cliente).
+
+![Página web servida en www.ignacio.test](img/image8.png)
 
 ### 5.3. Comprobación del servidor FTPS y aislamiento de usuarios (ftp.ignacio.test)
 
@@ -93,7 +122,11 @@ Resultado esperado:
 chroot_local_user=YES y allow_writeable_chroot=YES activos.
 Directorios /home/juan y /home/ana con permisos drwxr-xr-x (755) pertenecientes a cada usuario respectivo.
 
+![Configuración de vsftpd en negocio](img/image9.png)
+
 ### Prueba de conexión cifrada y permisos desde WinSCP
+
+## Usuario Juan
 
 1. Abrir WinSCP en el equipo anfitrión y crear una nueva sesión con los siguientes parámetros:
 
@@ -105,6 +138,9 @@ Directorios /home/juan y /home/ana con permisos drwxr-xr-x (755) pertenecientes 
 
 - Usuario: juan (y posteriormente repetir con ana)
 
+![Certificado TLS del servidor FTP](img/image10.png)
+
+
 2. Aceptar el certificado TLS/SSL del servidor al iniciar sesión.
 
 3. Comprobar en el panel derecho que:
@@ -114,6 +150,25 @@ Directorios /home/juan y /home/ana con permisos drwxr-xr-x (755) pertenecientes 
 - El usuario queda enjaulado en su directorio raíz (/) sin posibilidad de navegar hacia /home ni carpetas del sistema.
 
 - Ambos usuarios (juan y ana) pueden listar contenido, crear nuevos directorios/archivos y eliminarlos correctamente.
+
+   ![juan enjaulado en su home con conexión cifrada](img/image11.png)
+   ![](img/image12.png)
+   ![](img/image13.png)
+
+## Usuario Ana
+   4. Repetir la conexión con el usuario ana. Al estar incluida en /etc/vsftpd.chroot_list, ana no queda enjaulada: inicia sesión en /home/ana y puede navegar fuera de su directorio.
+
+   ![ana inicia sesión fuera del chroot](img/image14.png)
+
+5. Al pertenecer al grupo webpublish, ana puede publicar contenido en el document root de Apache (/var/www/html):
+
+   ![ana sube una página a /var/www/html](img/image15.png)
+
+6. La página subida por ana es accesible desde el navegador en http://www.ignacio.test/prueba.html:
+
+   ![Página publicada por ana en www.ignacio.test](img/image16.png)
+
+
 
 ## 6. Apagado del entorno
 Una vez finalizadas las pruebas, para detener todas las máquinas virtuales de forma limpia sin perder la configuración aplicada:

@@ -82,6 +82,15 @@
         mode: "0644"
       notify: Reiniciar vsftpd
 
+    - name: Copiar la lista de usuarios exentos del chroot
+      ansible.builtin.copy:
+        src: files/vsftpd.chroot_list
+        dest: /etc/vsftpd.chroot_list
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reiniciar vsftpd
+
     - name: Habilitar e iniciar vsftpd
       ansible.builtin.service:
         name: vsftpd
